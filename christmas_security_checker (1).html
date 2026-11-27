@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2418">
+  <title>Christmas Security Checker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      color: #fff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(40,150,86,.28), transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(190,35,55,.18), transparent 35%),
+        linear-gradient(145deg, #06140d, #123d29);
+    }
+    .card {
+      width: min(100%, 440px);
+      padding: 34px 28px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 24px;
+      background: rgba(255,255,255,.085);
+      box-shadow: 0 24px 70px rgba(0,0,0,.38);
+      backdrop-filter: blur(16px);
+    }
+    .tree { font-size: 62px; line-height: 1.2; }
+    h1 { margin: 12px 0 8px; font-size: clamp(25px, 7vw, 32px); }
+    .intro { margin: 0 0 24px; color: #d0e5d7; line-height: 1.55; }
+    label { display: block; margin-bottom: 8px; text-align: left; font-size: 14px; color: #e3f1e8; }
+    input {
+      width: 100%;
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 12px;
+      outline: none;
+      color: white;
+      background: rgba(0,0,0,.2);
+      font-size: 17px;
+    }
+    input::placeholder { color: #b7c9bd; }
+    input:focus { border-color: #63df98; box-shadow: 0 0 0 3px rgba(99,223,152,.15); }
+    button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 16px;
+      border: 0;
+      border-radius: 12px;
+      color: #062012;
+      background: #65df99;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:hover { background: #83efae; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    #result {
+      display: none;
+      margin-top: 22px;
+      padding: 17px;
+      border-radius: 13px;
+      line-height: 1.55;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+    #result.show { display: block; }
+    #result.denied { color: #ffdede; background: rgba(170,25,40,.28); border: 1px solid rgba(255,110,120,.45); }
+    #result.allowed { color: #d8ffe6; background: rgba(20,130,70,.28); border: 1px solid rgba(100,240,155,.45); }
+    .small { margin-top: 22px; color: #a9c4b2; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="tree" aria-hidden="true">🎄</div>
+    <h1>Christmas Security</h1>
+    <p class="intro">Present access check<br>Enter your phone number to continue.</p>
+
+    <form id="checker" novalidate>
+      <label for="phone">Phone number</label>
+      <input
+        id="phone"
+        name="phone"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel"
+        placeholder="e.g. 07xxx xxxxxx"
+        required
+      >
+      <button type="submit">Check access</button>
+    </form>
+
+    <div id="result" role="status" aria-live="polite"></div>
+    <p class="small">🎁 Christmas Present Security System</p>
+  </main>
+
+  <script>
+    const BLOCKED_NUMBER = "07540148711";
+    const ALLOWED_NUMBER = "7802285423";
+    const TEMU_LINK = "https://share.temu.com/EbmDzm82TEB";
+
+    const form = document.getElementById("checker");
+    const phoneInput = document.getElementById("phone");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      // Ignore spaces, brackets, hyphens and other formatting characters.
+      const number = phoneInput.value.replace(/\D/g, "");
+
+      result.className = "show";
+      result.textContent = "";
+
+      if (!number) {
+        result.classList.add("denied");
+        result.textContent = "Please enter a phone number first.";
+        phoneInput.focus();
+        return;
+      }
+
+      if (number === BLOCKED_NUMBER) {
+        result.classList.add("denied");
+        result.textContent =
+          "🛑 STOP! STOP TRYING TO PEEK AT YOUR CHRISTMAS PRESENTS! 🎁";
+        return;
+      }
+
+      if (number === ALLOWED_NUMBER) {
+        result.classList.add("allowed");
+        result.textContent = "✅ ACCESS GRANTED! Redirecting...";
+        window.setTimeout(function () {
+          window.location.href = TEMU_LINK;
+        }, 1200);
+        return;
+      }
+
+      result.classList.add("denied");
+      result.textContent = "❌ ACCESS DENIED — This number is not authorised.";
+    });
+  </script>
+</body>
+</html>
