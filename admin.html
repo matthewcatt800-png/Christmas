@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Admin</title>
+<style>
+body {
+    margin:0; padding:20px; background:#071b11;
+    color:white; font-family:Arial,sans-serif;
+}
+.container { max-width:650px; margin:auto; }
+section {
+    background:#ffffff12; border:1px solid #ffffff25;
+    border-radius:15px; padding:20px; margin:18px 0;
+}
+input,button,textarea {
+    width:100%; padding:12px; margin:7px 0;
+    box-sizing:border-box; border-radius:8px; font-size:15px;
+}
+input,textarea { background:#ffffff15; color:white; border:1px solid #ffffff40; }
+button { background:#65df99; border:0; font-weight:bold; cursor:pointer; }
+.delete { background:#b92e3d; color:white; }
+.item {
+    background:#ffffff12; padding:12px; margin:10px 0;
+    border-radius:9px; overflow-wrap:anywhere;
+}
+a { color:#8fffb4; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>🎄 Christmas Admin</h1>
+<p>Manage your checker settings.</p>
+
+<section>
+<h2>➕ Add allowed number</h2>
+<input id="allowedInput" placeholder="Phone number">
+<button onclick="addNumber('allowed')">Add allowed number</button>
+<div id="allowedList"></div>
+</section>
+
+<section>
+<h2>🚫 Add blocked number</h2>
+<input id="blockedInput" placeholder="Phone number">
+<button onclick="addNumber('blocked')">Add blocked number</button>
+<div id="blockedList"></div>
+</section>
+
+<section>
+<h2>🔗 Redirect links</h2>
+<input id="linkName" placeholder="Link name">
+<input id="linkURL" placeholder="https://example.com">
+<button onclick="addLink()">Add link</button>
+<div id="linkList"></div>
+</section>
+
+<section>
+<h2>📝 Blocked message</h2>
+<textarea id="warning" rows="3"></textarea>
+<button onclick="saveWarning()">Save message</button>
+</section>
+
+<section>
+<h2>💾 Backup</h2>
+<button onclick="exportSettings()">Download settings backup</button>
+<p><a href="index.html">← Back to checker</a></p>
+</section>
+
+</div>
+
+<script>
+const defaults = {
+  allowed: [
+    "07802285423",
+    "07594603772",
+    "07594603773",
+    "07522780091"
+  ],
+  blocked: ["07540148711"],
+  links: [{
+    name: "Christmas Presents",
+    url: "https://share.temu.com/EbmDzm82TEB",
+    enabled: true
+  }],
+  warning: "🛑 STOP TRYING TO PEEK AT YOUR CHRISTMAS PRESENTS! 🎁"
+};
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("christmasSettings"));
+    if (saved && Array.isArray(saved.allowed) &&
+        Array.isArray(saved.blocked) && Array.isArray(saved.links)) {
+      return saved;
+    }
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(defaults));
+}
+
+let settings = load();
+
+function save() {
+  localStorage.setItem("christmasSettings", JSON.stringify(settings));
+  render();
+}
+
+function normalise(input) {
+  let n = input.replace(/\D/g, "");
+  if (n.startsWith("0044")) n = "0" + n.slice(4);
+  else if (n.startsWith("44")) n = "0" + n.slice(2);
+  else if (n.length === 10 && n.startsWith("7")) n = "0" + n;
+  return n;
+}
+
+function addNumber(type) {
+  const id = type + "Input";
+  const number = normalise(document.getElementById(id).value);
+
+  if (!/^07\d{9}$/.test(number)) {
+    alert("Enter a valid UK mobile number.");
+    return;
+  }
+
+  const other = type === "allowed" ? "blocked" : "allowed";
+  settings[other] = settings[other].filter(n => n !== number);
+
+  if (!settings[type].includes(number)) {
+    settings[type].push(number);
+  }
+
+  document.getElementById(id).value = "";
+  save();
+}
+
+function removeNumber(type, number) {
+  settings[type] = settings[type].filter(n => n !== number);
+  save();
+}
+
+function addLink() {
+  const name = document.getElementById("linkName").value.trim();
+  const url = document.getElementById("linkURL").value.trim();
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !name) throw new Error();
+  } catch(e) {
+    alert("Enter a name and a valid HTTPS link.");
+    return;
+  }
+
+  settings.links.push({name, url, enabled:true});
+  document.getElementById("linkName").value = "";
+  document.getElementById("linkURL").value = "";
+  save();
+}
+
+function removeLink(index) {
+  settings.links.splice(index, 1);
+  save();
+}
+
+function toggleLink(index) {
+  settings.links[index].enabled = !settings.links[index].enabled;
+  save();
+}
+
+function saveWarning() {
+  settings.warning = document.getElementById("warning").value;
+  save();
+  alert("Message saved!");
+}
+
+function render() {
+  for (const type of ["allowed", "blocked"]) {
+    document.getElementById(type + "List").innerHTML =
+      settings[type].map(number =>
+        `<div class="item">${number}
+        <button class="delete" onclick="removeNumber('${type}','${number}')">Remove</button>
+        </div>`
+      ).join("") || "<p>No numbers added.</p>";
+  }
+
+  document.getElementById("linkList").innerHTML =
+    settings.links.map((link, index) =>
+      `<div class="item">
+        <strong>${escapeHTML(link.name)}</strong><br>
+        ${escapeHTML(link.url)}<br>
+        Status: ${link.enabled ? "Enabled" : "Disabled"}
+        <button onclick="toggleLink(${index})">${link.enabled ? "Disable" : "Enable"}</button>
+        <button class="delete" onclick="removeLink(${index})">Delete</button>
+      </div>`
+    ).join("") || "<p>No links added.</p>";
+
+  document.getElementById("warning").value = settings.warning;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function exportSettings() {
+  const blob = new Blob(
+    [JSON.stringify(settings, null, 2)],
+    {type:"application/json"}
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "christmas-settings.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
